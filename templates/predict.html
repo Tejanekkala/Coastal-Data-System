@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Coastal Data System · Coastal Intelligence</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --deep:    #020c18;
+      --abyss:   #04162a;
+      --navy:    #0a2740;
+      --mid:     #0f4060;
+      --teal:    #0d8fa4;
+      --aqua:    #22d3ee;
+      --foam:    #a8f0f4;
+      --sand:    #f5e9c8;
+      --gold:    #e8b85a;
+      --coral:   #ff6b6b;
+      --glow:    rgba(34,211,238,.18);
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--deep);
+      color: var(--foam);
+      font-family: 'Syne', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* ── OCEAN BACKGROUND ── */
+    .ocean-bg {
+      position: fixed; inset: 0; z-index: 0;
+      background: linear-gradient(180deg,
+        #020c18 0%, #04162a 30%, #0a2740 60%, #0f4060 85%, #0d5a70 100%);
+      overflow: hidden;
+    }
+    .stars {
+      position: absolute; inset: 0;
+      background-image:
+        radial-gradient(1px 1px at 15% 12%, rgba(255,255,255,.7) 0, transparent 100%),
+        radial-gradient(1px 1px at 42% 7%,  rgba(255,255,255,.5) 0, transparent 100%),
+        radial-gradient(1px 1px at 68% 20%, rgba(255,255,255,.6) 0, transparent 100%),
+        radial-gradient(1px 1px at 85% 5%,  rgba(255,255,255,.4) 0, transparent 100%),
+        radial-gradient(1px 1px at 30% 25%, rgba(255,255,255,.5) 0, transparent 100%),
+        radial-gradient(1px 1px at 55% 15%, rgba(255,255,255,.3) 0, transparent 100%),
+        radial-gradient(1px 1px at 78% 30%, rgba(255,255,255,.6) 0, transparent 100%),
+        radial-gradient(1px 1px at 10% 35%, rgba(255,255,255,.4) 0, transparent 100%);
+      animation: twinkle 6s ease-in-out infinite alternate;
+    }
+    @keyframes twinkle {
+      from { opacity: .7; } to { opacity: 1; }
+    }
+
+    /* Waves */
+    .wave-layer {
+      position: absolute; bottom: 0; left: -50%; width: 200%;
+      border-radius: 50% 50% 0 0;
+    }
+    .w1 { height: 160px; background: rgba(13,143,164,.15); animation: sway 9s ease-in-out infinite; }
+    .w2 { height: 120px; background: rgba(13,143,164,.10); animation: sway 7s ease-in-out infinite reverse; bottom: 20px; }
+    .w3 { height: 80px;  background: rgba(34,211,238,.06); animation: sway 5s ease-in-out infinite; bottom: 40px; }
+
+    @keyframes sway {
+      0%,100% { transform: translateX(0)   scaleY(1);   }
+      50%      { transform: translateX(6%)  scaleY(1.06); }
+    }
+
+    /* Bioluminescent particles */
+    .particle {
+      position: absolute;
+      border-radius: 50%;
+      background: var(--aqua);
+      opacity: 0;
+      animation: drift var(--dur) ease-in-out var(--del) infinite;
+    }
+    @keyframes drift {
+      0%   { transform: translateY(0)    scale(0); opacity: 0; }
+      20%  { opacity: .6; }
+      80%  { opacity: .2; }
+      100% { transform: translateY(-120px) scale(1.5); opacity: 0; }
+    }
+
+    /* ── LAYOUT ── */
+    .page-wrap {
+      position: relative; z-index: 1;
+      min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 2rem 1rem 4rem;
+    }
+
+    /* ── HEADER ── */
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+      animation: fadeDown .8s ease both;
+    }
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .logo-icon { font-size: 3rem; display: block; margin-bottom: .4rem;
+      filter: drop-shadow(0 0 16px var(--aqua)); animation: bob 4s ease-in-out infinite; }
+    @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 5vw, 3.4rem);
+      font-weight: 700;
+      letter-spacing: -.02em;
+      background: linear-gradient(135deg, var(--foam) 30%, var(--aqua));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.1;
+    }
+    .tagline {
+      margin-top: .5rem;
+      font-family: 'Space Mono', monospace;
+      font-size: .75rem;
+      letter-spacing: .18em;
+      color: var(--teal);
+      text-transform: uppercase;
+    }
+
+    /* ── CARD ── */
+    .card {
+      width: 100%; max-width: 580px;
+      background: linear-gradient(135deg,
+        rgba(10,39,64,.85) 0%,
+        rgba(15,64,96,.75) 100%);
+      border: 1px solid rgba(34,211,238,.18);
+      border-radius: 24px;
+      padding: 2.4rem 2rem;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 0 0 1px rgba(34,211,238,.06),
+                  0 32px 80px rgba(2,12,24,.7),
+                  inset 0 1px 0 rgba(168,240,244,.08);
+      animation: fadeUp .9s ease .2s both;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(32px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-label {
+      font-size: .65rem; letter-spacing: .22em; text-transform: uppercase;
+      color: var(--teal); font-family: 'Space Mono', monospace;
+      margin-bottom: 1.2rem; display: flex; align-items: center; gap: .6rem;
+    }
+    .section-label::after {
+      content: ''; flex: 1; height: 1px;
+      background: linear-gradient(to right, rgba(13,143,164,.4), transparent);
+    }
+
+    /* ── GRID OF INPUTS ── */
+    .inputs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .9rem;
+    }
+    .field {
+      display: flex; flex-direction: column; gap: .3rem;
+    }
+    .field.full { grid-column: 1 / -1; }
+
+    label {
+      font-size: .7rem; letter-spacing: .12em; text-transform: uppercase;
+      color: rgba(168,240,244,.6); font-family: 'Space Mono', monospace;
+    }
+    .input-wrap {
+      position: relative;
+    }
+    .input-icon {
+      position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+      font-size: 1rem; pointer-events: none; opacity: .5;
+    }
+    input[type="number"], input[type="text"] {
+      width: 100%;
+      background: rgba(2,12,24,.5);
+      border: 1px solid rgba(34,211,238,.18);
+      border-radius: 10px;
+      color: var(--foam);
+      font-family: 'Space Mono', monospace;
+      font-size: .88rem;
+      padding: .7rem .85rem .7rem 2.4rem;
+      outline: none;
+      transition: border-color .25s, box-shadow .25s, background .25s;
+    }
+    input:focus {
+      border-color: var(--aqua);
+      background: rgba(13,143,164,.12);
+      box-shadow: 0 0 0 3px rgba(34,211,238,.12), inset 0 0 12px rgba(34,211,238,.05);
+    }
+    input::placeholder { color: rgba(168,240,244,.25); }
+
+    /* ── DIVIDER ── */
+    .divider {
+      height: 1px;
+      background: linear-gradient(to right, transparent, rgba(34,211,238,.2), transparent);
+      margin: 1.6rem 0;
+    }
+
+    /* ── PREDICT BUTTON ── */
+    .btn-predict {
+      width: 100%; margin-top: 1.8rem;
+      padding: 1rem;
+      background: linear-gradient(135deg, var(--teal), #0b7a8c);
+      border: none; border-radius: 12px;
+      color: var(--deep); font-family: 'Syne', sans-serif;
+      font-size: 1rem; font-weight: 800;
+      letter-spacing: .08em; text-transform: uppercase;
+      cursor: pointer; position: relative; overflow: hidden;
+      transition: transform .2s, box-shadow .2s;
+      box-shadow: 0 4px 24px rgba(13,143,164,.4);
+    }
+    .btn-predict::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, var(--aqua), var(--teal));
+      opacity: 0; transition: opacity .25s;
+    }
+    .btn-predict:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(34,211,238,.35); }
+    .btn-predict:hover::before { opacity: 1; }
+    .btn-predict:active { transform: translateY(0); }
+    .btn-predict span { position: relative; z-index: 1; }
+
+    /* Loading ripple */
+    .btn-predict.loading .btn-text::after {
+      content: ''; display: inline-block;
+      width: 10px; height: 10px; border-radius: 50%;
+      border: 2px solid var(--deep);
+      border-top-color: transparent;
+      animation: spin .7s linear infinite;
+      margin-left: 10px; vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── RESULT PANEL ── */
+    .result-panel {
+      margin-top: 2rem;
+      border-radius: 16px;
+      overflow: hidden;
+      animation: slideIn .5s ease both;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .result-inner {
+      display: flex; align-items: center; gap: 1.2rem;
+      padding: 1.4rem 1.6rem;
+      border: 1px solid;
+      border-radius: 16px;
+      backdrop-filter: blur(12px);
+    }
+
+    .result-icon { font-size: 2.4rem; flex-shrink: 0; }
+    .result-label {
+      font-size: .65rem; letter-spacing: .2em; text-transform: uppercase;
+      font-family: 'Space Mono', monospace; opacity: .7; margin-bottom: .25rem;
+    }
+    .result-value {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem; font-weight: 700;
+    }
+    .result-desc {
+      font-size: .8rem; opacity: .6; margin-top: .2rem;
+    }
+
+    /* State colours */
+    .state-0 { border-color: rgba(100,200,255,.3); background: rgba(100,200,255,.08); }
+    .state-0 .result-value { color: #a8f0ff; }
+    .state-1 { border-color: rgba(34,211,238,.3); background: rgba(34,211,238,.08); }
+    .state-1 .result-value { color: var(--aqua); }
+    .state-2 { border-color: rgba(232,184,90,.3); background: rgba(232,184,90,.08); }
+    .state-2 .result-value { color: var(--gold); }
+    .state-3 { border-color: rgba(255,150,50,.35); background: rgba(255,150,50,.1); }
+    .state-3 .result-value { color: #ff9633; }
+    .state-4 { border-color: rgba(255,80,80,.35); background: rgba(255,80,80,.1); }
+    .state-4 .result-value { color: var(--coral); }
+
+    /* ── SCALE LEGEND ── */
+    .legend {
+      margin-top: 2rem;
+      animation: fadeUp .9s ease .5s both;
+    }
+    .legend-title {
+      font-size: .65rem; letter-spacing: .2em; text-transform: uppercase;
+      color: var(--teal); font-family: 'Space Mono', monospace;
+      margin-bottom: .8rem;
+    }
+    .legend-bar {
+      display: flex; border-radius: 8px; overflow: hidden; height: 10px;
+      box-shadow: 0 0 16px rgba(34,211,238,.2);
+    }
+    .lb { flex: 1; }
+    .lb-0 { background: #a8f0ff; }
+    .lb-1 { background: var(--aqua); }
+    .lb-2 { background: var(--gold); }
+    .lb-3 { background: #ff9633; }
+    .lb-4 { background: var(--coral); }
+    .legend-labels {
+      display: flex; justify-content: space-between;
+      margin-top: .4rem;
+      font-size: .6rem; font-family: 'Space Mono', monospace;
+      color: rgba(168,240,244,.5);
+    }
+
+    /* ── ACCURACY BADGE ── */
+    .accuracy-badge {
+      display: inline-flex; align-items: center; gap: .5rem;
+      background: rgba(13,143,164,.15);
+      border: 1px solid rgba(34,211,238,.2);
+      border-radius: 999px;
+      padding: .35rem .9rem;
+      font-family: 'Space Mono', monospace;
+      font-size: .7rem; color: var(--aqua);
+      margin-top: 1.6rem;
+    }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--aqua);
+      box-shadow: 0 0 6px var(--aqua); animation: pulse 2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    /* ── FOOTER ── */
+    footer {
+      margin-top: 3rem; text-align: center;
+      font-size: .7rem; font-family: 'Space Mono', monospace;
+      color: rgba(168,240,244,.25);
+      animation: fadeUp .9s ease .7s both;
+    }
+
+    /* ── ADVICE PANEL ── */
+    .advice-panel {
+      margin-top: 1.2rem;
+      animation: slideIn .6s ease .1s both;
+    }
+    .advice-inner {
+      padding: 1.4rem 1.6rem;
+      border: 1px solid;
+      border-radius: 16px;
+      backdrop-filter: blur(12px);
+    }
+    .advice-title {
+      font-size: .65rem; letter-spacing: .2em; text-transform: uppercase;
+      font-family: 'Space Mono', monospace; margin-bottom: 1rem;
+      display: flex; align-items: center; gap: .5rem; opacity: .7;
+    }
+    .advice-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: .75rem;
+    }
+    .advice-item {
+      display: flex; gap: .6rem; align-items: flex-start;
+      background: rgba(2,12,24,.3); border-radius: 10px;
+      padding: .7rem .9rem; border: 1px solid rgba(255,255,255,.06);
+    }
+    .advice-emoji { font-size: 1.3rem; flex-shrink: 0; margin-top: .05rem; }
+    .advice-item-title {
+      font-size: .68rem; font-weight: 600; letter-spacing: .06em;
+      text-transform: uppercase; margin-bottom: .2rem;
+      font-family: 'Space Mono', monospace;
+    }
+    .advice-item-text { font-size: .78rem; opacity: .75; line-height: 1.45; }
+    .alert-strip {
+      margin-top: .9rem; border-radius: 10px; padding: .75rem 1rem;
+      display: flex; align-items: center; gap: .7rem;
+      font-size: .82rem; font-weight: 600; border: 1px solid;
+    }
+    .alert-strip-icon { font-size: 1.2rem; flex-shrink: 0; }
+    .advice-state-0 { border-color: rgba(100,200,255,.25); background: rgba(100,200,255,.06); }
+    .advice-state-1 { border-color: rgba(34,211,238,.25);  background: rgba(34,211,238,.06); }
+    .advice-state-2 { border-color: rgba(232,184,90,.25);  background: rgba(232,184,90,.06); }
+    .advice-state-3 { border-color: rgba(255,150,50,.3);   background: rgba(255,150,50,.08); }
+    .advice-state-4 { border-color: rgba(255,80,80,.35);   background: rgba(255,80,80,.1); }
+    .alert-state-0 { border-color: rgba(100,200,255,.3); background: rgba(100,200,255,.08); color: #a8f0ff; }
+    .alert-state-1 { border-color: rgba(34,211,238,.3);  background: rgba(34,211,238,.08);  color: var(--aqua); }
+    .alert-state-2 { border-color: rgba(232,184,90,.3);  background: rgba(232,184,90,.08);  color: var(--gold); }
+    .alert-state-3 { border-color: rgba(255,150,50,.4);  background: rgba(255,150,50,.12);  color: #ff9633; }
+    .alert-state-4 { border-color: rgba(255,80,80,.4);   background: rgba(255,80,80,.14);   color: var(--coral); }
+
+    /* ── NAVAL OPS PANEL ── */
+    .naval-panel {
+      margin-top: 1.2rem;
+      animation: slideIn .7s ease .2s both;
+    }
+    .naval-inner {
+      padding: 1.6rem;
+      border: 1px solid rgba(34,211,238,.2);
+      border-radius: 16px;
+      background: rgba(4,22,42,.6);
+      backdrop-filter: blur(12px);
+    }
+    .naval-header {
+      display: flex; align-items: center; gap: .7rem;
+      margin-bottom: 1.2rem;
+      padding-bottom: .9rem;
+      border-bottom: 1px solid rgba(34,211,238,.12);
+    }
+    .naval-header-icon { font-size: 1.6rem; }
+    .naval-header-text { }
+    .naval-header-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1rem; font-weight: 700; color: var(--foam);
+    }
+    .naval-header-sub {
+      font-size: .65rem; letter-spacing: .15em; text-transform: uppercase;
+      font-family: 'Space Mono', monospace; color: var(--teal); margin-top: .1rem;
+    }
+    .naval-ops-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: .75rem;
+    }
+    .naval-op-card {
+      border-radius: 10px; padding: .85rem 1rem;
+      border: 1px solid rgba(255,255,255,.07);
+      background: rgba(2,12,24,.35);
+      transition: border-color .2s, background .2s;
+    }
+    .naval-op-card:hover {
+      border-color: rgba(34,211,238,.25);
+      background: rgba(13,143,164,.08);
+    }
+    .naval-op-header {
+      display: flex; align-items: center; gap: .5rem; margin-bottom: .4rem;
+    }
+    .naval-op-icon { font-size: 1.15rem; }
+    .naval-op-name {
+      font-size: .72rem; font-weight: 700; letter-spacing: .1em;
+      text-transform: uppercase; font-family: 'Space Mono', monospace;
+    }
+    .naval-op-status {
+      margin-left: auto;
+      font-size: .58rem; font-family: 'Space Mono', monospace;
+      padding: .18rem .5rem; border-radius: 999px;
+      border: 1px solid; letter-spacing: .08em; text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .status-go    { color: #4ade80; border-color: rgba(74,222,128,.35); background: rgba(74,222,128,.08); }
+    .status-limit { color: var(--gold); border-color: rgba(232,184,90,.35); background: rgba(232,184,90,.08); }
+    .status-hold  { color: #f97316; border-color: rgba(249,115,22,.35); background: rgba(249,115,22,.1); }
+    .status-abort { color: var(--coral); border-color: rgba(255,107,107,.4); background: rgba(255,107,107,.12); }
+    .naval-op-text {
+      font-size: .77rem; line-height: 1.5; opacity: .72;
+    }
+    .naval-command-strip {
+      margin-top: 1rem; border-radius: 10px; padding: .85rem 1.1rem;
+      border: 1px solid rgba(34,211,238,.2);
+      background: rgba(13,143,164,.1);
+      display: flex; gap: .8rem; align-items: flex-start;
+    }
+    .naval-command-icon { font-size: 1.3rem; flex-shrink: 0; margin-top: .1rem; }
+    .naval-command-label {
+      font-size: .62rem; text-transform: uppercase; letter-spacing: .15em;
+      font-family: 'Space Mono', monospace; color: var(--teal); margin-bottom: .25rem;
+    }
+    .naval-command-text { font-size: .82rem; line-height: 1.5; color: var(--foam); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 480px) {
+      .inputs-grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: 1; }
+      .card { padding: 1.6rem 1.2rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Ocean Background -->
+<div class="ocean-bg">
+  <div class="stars"></div>
+  <div class="wave-layer w1"></div>
+  <div class="wave-layer w2"></div>
+  <div class="wave-layer w3"></div>
+</div>
+
+<!-- Particles (JS injects these) -->
+<div id="particles"></div>
+
+<div class="page-wrap">
+
+  <!-- HEADER -->
+  <header>
+    <span class="logo-icon">🌊</span>
+    <h1>Coastal Data System</h1>
+    <p class="tagline">Coastal Intelligence System · XGBoost 93.9%</p>
+    <div class="accuracy-badge">
+      <span class="dot"></span> Live Prediction Engine Active
+    </div>
+  </header>
+
+  <!-- MAIN CARD -->
+  <div class="card">
+    <div class="section-label">Wave Parameters</div>
+
+    <form id="predictForm" action="/predict" method="POST">
+
+      <!-- Section 1: Wave Parameters -->
+      <div class="inputs-grid">
+
+        <!-- Hmax -->
+        <div class="field">
+          <label for="Hmax">Hmax (m)</label>
+          <div class="input-wrap">
+            <span class="input-icon">📏</span>
+            <input type="number" id="Hmax" name="Hmax" placeholder="0.00" step="0.001" required />
+          </div>
+        </div>
+
+        <!-- Tz -->
+        <div class="field">
+          <label for="Tz">Tz (s)</label>
+          <div class="input-wrap">
+            <span class="input-icon">⏱</span>
+            <input type="number" id="Tz" name="Tz" placeholder="0.00" step="0.001" required />
+          </div>
+        </div>
+
+        <!-- Tp -->
+        <div class="field">
+          <label for="Tp">Tp (s)</label>
+          <div class="input-wrap">
+            <span class="input-icon">🌀</span>
+            <input type="number" id="Tp" name="Tp" placeholder="0.00" step="0.001" required />
+          </div>
+        </div>
+
+        <!-- Peak Direction -->
+        <div class="field">
+          <label for="PeakDirection">Peak Direction (°)</label>
+          <div class="input-wrap">
+            <span class="input-icon">🧭</span>
+            <input type="number" id="PeakDirection" name="Peak Direction" placeholder="0–360" min="0" max="360" step="1" required />
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Section 2: Date & Time (between wave params and SST) -->
+      <div class="divider"></div>
+      <div class="section-label">Date &amp; Time</div>
+
+      <div class="inputs-grid">
+        <div class="field">
+          <label for="Year">Year</label>
+          <div class="input-wrap">
+            <span class="input-icon">📅</span>
+            <input type="number" id="Year" name="Year" placeholder="2024" min="2000" max="2100" required />
+          </div>
+        </div>
+        <div class="field">
+          <label for="Month">Month</label>
+          <div class="input-wrap">
+            <span class="input-icon">🗓</span>
+            <input type="number" id="Month" name="Month" placeholder="1–12" min="1" max="12" required />
+          </div>
+        </div>
+        <div class="field">
+          <label for="Day">Day</label>
+          <div class="input-wrap">
+            <span class="input-icon">🌙</span>
+            <input type="number" id="Day" name="Day" placeholder="1–31" min="1" max="31" required />
+          </div>
+        </div>
+        <div class="field">
+          <label for="Hour">Hour (UTC)</label>
+          <div class="input-wrap">
+            <span class="input-icon">⏰</span>
+            <input type="number" id="Hour" name="Hour" placeholder="0–23" min="0" max="23" required />
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 3: Sea Conditions -->
+      <div class="divider"></div>
+      <div class="section-label">Sea Conditions</div>
+
+      <div class="inputs-grid">
+        <!-- SST -->
+        <div class="field full">
+          <label for="SST">SST — Sea Surface Temperature (°C)</label>
+          <div class="input-wrap">
+            <span class="input-icon">🌡</span>
+            <input type="number" id="SST" name="SST" placeholder="e.g. 25.50" step="0.01" required />
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-predict" id="predictBtn">
+        <span class="btn-text">⚓ Predict Sea State</span>
+      </button>
+    </form>
+
+    <!-- RESULT + ADVICE (rendered by Jinja if prediction is present) -->
+    {% if prediction is not none %}
+    {% set state_map = {
+      0: {
+        "label":"Calm", "icon":"🏖️",
+        "desc":"Glassy surface, Hs ≤ 0.1 m — ideal for all vessels.",
+        "alert":"✅ All clear — perfect conditions for any maritime activity.",
+        "advice": [
+          {"emoji":"⛵","title":"Vessels","text":"All vessel types may operate freely. Ideal for leisure sailing and fishing."},
+          {"emoji":"🤿","title":"Diving","text":"Excellent visibility underwater. Safe for scuba and snorkelling activities."},
+          {"emoji":"🎣","title":"Fishing","text":"Outstanding conditions. All fishing methods including kayak and shore angling."},
+          {"emoji":"🏄","title":"Water Sports","text":"Perfect for surfing, jet-skiing, paddleboarding and all water sports."},
+          {"emoji":"🚢","title":"Cargo Ships","text":"Routine operations. No special precautions needed for port entry or exit."},
+          {"emoji":"🌤","title":"Weather Watch","text":"Monitor forecasts every 6 hours to stay ahead of any incoming changes."}
+        ]
+      },
+      1: {
+        "label":"Smooth", "icon":"🌊",
+        "desc":"Rippled surface, 0.1 < Hs ≤ 0.5 m — safe for small craft.",
+        "alert":"✅ Generally safe — minor precautions for small vessels.",
+        "advice": [
+          {"emoji":"⛵","title":"Vessels","text":"Small craft can operate normally. Leisure boats and dinghies proceed with awareness."},
+          {"emoji":"🤿","title":"Diving","text":"Good conditions. Slight surface ripple; underwater visibility remains excellent."},
+          {"emoji":"🎣","title":"Fishing","text":"Very good. Kayak fishing and small boat angling are comfortable."},
+          {"emoji":"🏄","title":"Water Sports","text":"Good for most water sports. Beginners may find paddleboarding slightly challenging."},
+          {"emoji":"🚢","title":"Cargo Ships","text":"Normal operations. Standard safety protocols apply."},
+          {"emoji":"🌤","title":"Weather Watch","text":"Check marine forecast every 6 hours. Conditions may shift through the day."}
+        ]
+      },
+      2: {
+        "label":"Moderate", "icon":"⛵",
+        "desc":"Wavelets forming, 0.5 < Hs ≤ 1.25 m — caution advised.",
+        "alert":"⚠️ Caution advised — small vessels should take care.",
+        "advice": [
+          {"emoji":"⛵","title":"Vessels","text":"Small craft should exercise caution. Ensure life jackets are worn at all times."},
+          {"emoji":"🤿","title":"Diving","text":"Surface conditions are choppy. Entry and exit from water requires extra care."},
+          {"emoji":"🎣","title":"Fishing","text":"Shore and pier fishing fine. Kayak fishing only for experienced operators."},
+          {"emoji":"🏄","title":"Water Sports","text":"Suitable for experienced surfers and sailors only. Beginners stay ashore."},
+          {"emoji":"🚢","title":"Cargo Ships","text":"Routine operations. Secure loose cargo and verify tie-down protocols."},
+          {"emoji":"🌤","title":"Weather Watch","text":"Monitor every 3 hours. Conditions may escalate to rough unexpectedly."}
+        ]
+      },
+      3: {
+        "label":"Rough", "icon":"🚢",
+        "desc":"Large waves, 1.25 < Hs ≤ 2.5 m — small craft warning.",
+        "alert":"🚨 Small craft warning — avoid open sea unless experienced.",
+        "advice": [
+          {"emoji":"⛵","title":"Vessels","text":"Small vessels should remain in harbour. Only large, well-equipped boats should venture out."},
+          {"emoji":"🤿","title":"Diving","text":"Diving not recommended. High wave action makes surface operations hazardous."},
+          {"emoji":"🎣","title":"Fishing","text":"Shore fishing with caution only. Avoid exposed rocks and piers with wave wash."},
+          {"emoji":"🏄","title":"Water Sports","text":"Recreational water sports suspended. Expert surfers only in designated areas."},
+          {"emoji":"🚢","title":"Cargo Ships","text":"Reduce speed, secure all cargo and hatches. Issue precautionary crew briefing."},
+          {"emoji":"🌤","title":"Weather Watch","text":"Check forecast every 2 hours. Have emergency contacts and flares ready."}
+        ]
+      },
+      4: {
+        "label":"Very Rough", "icon":"⚠️",
+        "desc":"Extremely rough, Hs > 2.5 m — dangerous conditions.",
+        "alert":"🆘 DANGER — Stay ashore. All small craft must return to port immediately.",
+        "advice": [
+          {"emoji":"⛵","title":"Vessels","text":"All small and medium vessels must stay in port. Life-threatening conditions at sea."},
+          {"emoji":"🤿","title":"Diving","text":"All diving strictly prohibited. Dangerous currents and wave action present."},
+          {"emoji":"🎣","title":"Fishing","text":"All marine fishing suspended. Even shore fishing on exposed coasts is dangerous."},
+          {"emoji":"🏄","title":"Water Sports","text":"All water sports immediately suspended. Clear beaches and coastal areas."},
+          {"emoji":"🚢","title":"Cargo Ships","text":"Large vessels reduce speed significantly. Avoid port entry. Issue mayday readiness."},
+          {"emoji":"🌤","title":"Weather Watch","text":"Continuous monitoring essential. Activate emergency response protocols if needed."}
+        ]
+      }
+    } %}
+    {% set info = state_map[prediction] %}
+
+    <!-- Result badge -->
+    <div class="result-panel">
+      <div class="result-inner state-{{ prediction }}">
+        <div class="result-icon">{{ info.icon }}</div>
+        <div>
+          <div class="result-label">Predicted Sea State · Class {{ prediction }}</div>
+          <div class="result-value">{{ info.label }}</div>
+          <div class="result-desc">{{ info.desc }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Advice panel -->
+    <div class="advice-panel">
+      <div class="advice-inner advice-state-{{ prediction }}">
+        <div class="advice-title">📋 Safety Advice &amp; Recommendations</div>
+        <div class="advice-grid">
+          {% for item in info.advice %}
+          <div class="advice-item">
+            <span class="advice-emoji">{{ item.emoji }}</span>
+            <div>
+              <div class="advice-item-title">{{ item.title }}</div>
+              <div class="advice-item-text">{{ item.text }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="alert-strip alert-state-{{ prediction }}">
+          <span class="alert-strip-icon">📡</span>
+          {{ info.alert }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Naval Operations panel -->
+    {% set naval_map = {
+      0: {
+        "command": "UNRESTRICTED OPERATIONS — All naval activities authorised. Ideal window for training exercises, fleet manoeuvres and amphibious drills.",
+        "ops": [
+          {"icon":"⚓","name":"Fleet Deployment","status":"GO","text":"Full fleet deployment authorised. Surface combatants, submarines and support vessels may operate without restriction."},
+          {"icon":"🚁","name":"Helo Operations","status":"GO","text":"Helicopter launch and recovery unrestricted. All deck operations including winching and VERTREP are cleared."},
+          {"icon":"🎯","name":"Firing Exercises","status":"GO","text":"Gunnery and missile firing exercises fully authorised. Sea state optimal for accurate targeting."},
+          {"icon":"🤿","name":"Diving & EOD","status":"GO","text":"Combat diving and EOD operations cleared. Excellent underwater visibility for hull inspections and mine clearance."},
+          {"icon":"🚤","name":"Small Craft Ops","status":"GO","text":"RIBs, patrol boats and landing craft operate freely. Ideal for boarding operations and beach reconnaissance."},
+          {"icon":"📡","name":"Sensor Systems","status":"GO","text":"Sonar, radar and surveillance systems operate at peak efficiency. Low sea clutter for all sensors."}
+        ]
+      },
+      1: {
+        "command": "ROUTINE OPERATIONS AUTHORISED — Minor sea motion present. Standard safety protocols apply for all vessel classes.",
+        "ops": [
+          {"icon":"⚓","name":"Fleet Deployment","status":"GO","text":"All vessels may deploy normally. Slight rolling expected but within operational tolerance for all ship classes."},
+          {"icon":"🚁","name":"Helo Operations","status":"GO","text":"Helicopter operations cleared. Monitor deck motion; apply standard deck landing limits. VERTREP permitted."},
+          {"icon":"🎯","name":"Firing Exercises","status":"GO","text":"Weapon exercises authorised. Minor platform motion may affect accuracy; apply standard firing corrections."},
+          {"icon":"🤿","name":"Diving & EOD","status":"GO","text":"Diving operations cleared for trained personnel. Surface support team to monitor for current changes."},
+          {"icon":"🚤","name":"Small Craft Ops","status":"GO","text":"Small craft and RIBs operate with standard crew complement. Life jacket usage mandatory at all times."},
+          {"icon":"📡","name":"Sensor Systems","status":"GO","text":"All sensors fully operational. Minimal sea clutter. Sonar performance within normal parameters."}
+        ]
+      },
+      2: {
+        "command": "LIMITED OPERATIONS — Caution advised. Small vessel deployments restricted. Senior officer authorisation required for high-risk activities.",
+        "ops": [
+          {"icon":"⚓","name":"Fleet Deployment","status":"LIMIT","text":"Large combatants and frigates deploy with caution. Corvettes and smaller hulls should assess stability before proceeding."},
+          {"icon":"🚁","name":"Helo Operations","status":"LIMIT","text":"Helicopter ops limited by deck motion. Apply Deck Motion Limit (DML) procedures. Avoid VERTREP in crosswind conditions."},
+          {"icon":"🎯","name":"Firing Exercises","status":"LIMIT","text":"Exercises permitted for main armament only. Cease fire if platform motion exceeds safe firing parameters."},
+          {"icon":"🤿","name":"Diving & EOD","status":"HOLD","text":"Diving suspended unless operationally essential. Surface waves make diver recovery hazardous. CO authorisation required."},
+          {"icon":"🚤","name":"Small Craft Ops","status":"HOLD","text":"RIBs and small craft suspended unless mission-critical. Boarding operations require commanding officer approval."},
+          {"icon":"📡","name":"Sensor Systems","status":"GO","text":"Sonar performance slightly degraded by surface noise. Increase sonar depth if submarine hunting. Radar unaffected."}
+        ]
+      },
+      3: {
+        "command": "RESTRICTED OPERATIONS — Rough sea state. Small vessel operations suspended. Damage control teams to standby. Commanding officer assumes operational control.",
+        "ops": [
+          {"icon":"⚓","name":"Fleet Deployment","status":"LIMIT","text":"Only frigates, destroyers and above should remain at sea. All corvettes and OPVs to seek shelter or port."},
+          {"icon":"🚁","name":"Helo Operations","status":"HOLD","text":"Helicopter deck operations suspended. Deck motion exceeds safe limits. Aircraft to divert to shore base if possible."},
+          {"icon":"🎯","name":"Firing Exercises","status":"HOLD","text":"All weapon exercises cancelled. Crew safety takes priority. Secure all weapons systems and armament magazines."},
+          {"icon":"🤿","name":"Diving & EOD","status":"ABORT","text":"All diving and EOD operations immediately aborted. Recover all divers and equipment. Do not re-enter water."},
+          {"icon":"🚤","name":"Small Craft Ops","status":"ABORT","text":"All small craft and RIBs recovered immediately. Davits and boat decks to be secured. No further launches."},
+          {"icon":"📡","name":"Sensor Systems","status":"LIMIT","text":"High sea clutter degrading radar. Sonar performance severely reduced. Increase passive listening watch. Manual watch recommended."}
+        ]
+      },
+      4: {
+        "command": "🆘 EMERGENCY — EXTREME SEA STATE. All vessels to seek immediate shelter or safe water. Damage control at highest readiness. Fleet commander to be notified.",
+        "ops": [
+          {"icon":"⚓","name":"Fleet Deployment","status":"ABORT","text":"All vessels including capital ships to seek safe haven immediately. No new deployments under any circumstances."},
+          {"icon":"🚁","name":"Helo Operations","status":"ABORT","text":"All helicopter operations immediately grounded. Secure aircraft on deck or divert to shore. No exceptions."},
+          {"icon":"🎯","name":"Firing Exercises","status":"ABORT","text":"All exercises and live firing immediately cancelled. Crew to man damage control and safety stations."},
+          {"icon":"🤿","name":"Diving & EOD","status":"ABORT","text":"All water entry strictly forbidden. Any personnel in water must be recovered immediately. Life-threatening conditions."},
+          {"icon":"🚤","name":"Small Craft Ops","status":"ABORT","text":"All small craft operations immediately ceased. Secure or recover all boats. Man-overboard risk extremely high."},
+          {"icon":"📡","name":"Sensor Systems","status":"ABORT","text":"Non-essential systems to be secured. Maintain minimal radar watch for collision avoidance only. Focus on vessel survival."}
+        ]
+      }
+    } %}
+    {% set naval = naval_map[prediction] %}
+
+    <div class="naval-panel">
+      <div class="naval-inner">
+        <div class="naval-header">
+          <div class="naval-header-icon">⚓</div>
+          <div class="naval-header-text">
+            <div class="naval-header-title">Naval Operations Advisory</div>
+            <div class="naval-header-sub">Operational Readiness · Sea State {{ prediction }}</div>
+          </div>
+        </div>
+
+        <div class="naval-ops-grid">
+          {% for op in naval.ops %}
+          <div class="naval-op-card">
+            <div class="naval-op-header">
+              <span class="naval-op-icon">{{ op.icon }}</span>
+              <span class="naval-op-name">{{ op.name }}</span>
+              <span class="naval-op-status status-{{ op.status | lower }}">{{ op.status }}</span>
+            </div>
+            <div class="naval-op-text">{{ op.text }}</div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="naval-command-strip">
+          <span class="naval-command-icon">🎖️</span>
+          <div>
+            <div class="naval-command-label">Command Directive · Sea State {{ prediction }}</div>
+            <div class="naval-command-text">{{ naval.command }}</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    {% endif %}
+
+  </div><!-- /card -->
+
+  <!-- LEGEND -->
+  <div class="legend" style="width:100%;max-width:580px;">
+    <div class="legend-title">Beaufort–Sea State Scale</div>
+    <div class="legend-bar">
+      <div class="lb lb-0"></div>
+      <div class="lb lb-1"></div>
+      <div class="lb lb-2"></div>
+      <div class="lb lb-3"></div>
+      <div class="lb lb-4"></div>
+    </div>
+    <div class="legend-labels">
+      <span>0 Calm</span>
+      <span>1 Smooth</span>
+      <span>2 Moderate</span>
+      <span>3 Rough</span>
+      <span>4 Very Rough</span>
+    </div>
+  </div>
+
+  <footer>© Coastal Data System · Powered by XGBoost &amp; Flask · 43 728 observations</footer>
+</div>
+
+<script>
+  /* Bioluminescent particles */
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 28; i++) {
+    const p = document.createElement('div');
+    const size = Math.random() * 4 + 2;
+    p.className = 'particle';
+    Object.assign(p.style, {
+      width:  size + 'px',
+      height: size + 'px',
+      left:   Math.random() * 100 + 'vw',
+      bottom: Math.random() * 40 + 'vh',
+      '--dur': (Math.random() * 5 + 4) + 's',
+      '--del': (Math.random() * 6) + 's',
+      position: 'fixed', zIndex: 0,
+    });
+    container.appendChild(p);
+  }
+
+  /* Button loading state */
+  document.getElementById('predictForm').addEventListener('submit', function() {
+    const btn = document.getElementById('predictBtn');
+    btn.classList.add('loading');
+    btn.querySelector('.btn-text').textContent = '🌊 Analysing…';
+    btn.disabled = true;
+  });
+
+  /* Auto-fill today's date */
+  const now = new Date();
+  document.getElementById('Year').placeholder  = now.getFullYear();
+  document.getElementById('Month').placeholder = now.getMonth() + 1;
+  document.getElementById('Day').placeholder   = now.getDate();
+  document.getElementById('Hour').placeholder  = now.getHours();
+</script>
+</body>
+</html>
